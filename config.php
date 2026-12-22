@@ -67,7 +67,8 @@ date_default_timezone_set('Asia/Makassar'); // WITA - sesuaikan kalau perlu
 
 // ==== ERROR REPORTING (matikan display_errors di production!) ====
 error_reporting(E_ALL);
-ini_set('display_errors', '1'); // TODO: ganti ke '0' saat sudah live di server produksi
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
 
 // ==== AUTOLOAD LIBRARY INTERNAL ====
 spl_autoload_register(function ($class) {
