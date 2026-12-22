@@ -8,7 +8,7 @@ Ditulis dengan **PHP murni tanpa Composer**. Baca Excel, mail-merge Word, dan pe
 semuanya memakai ekstensi bawaan PHP (GD, ZipArchive, SimpleXML), jadi mudah dipasang di
 server mana pun tanpa koneksi ke Packagist.
 
-Dibuat untuk kebutuhan internal IKES Suaka Insan, dan dibagikan terbuka dengan lisensi MIT.
+Dibuat untuk kebutuhan internal Kampus, dan dibagikan terbuka dengan lisensi MIT.
 
 ---
 
