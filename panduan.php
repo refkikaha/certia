@@ -47,7 +47,11 @@ require __DIR__ . '/partials/header.php';
         <li><strong>Baris pertama</strong> = nama kolom (header), contoh: <code>NAMA</code>, <code>JABATAN</code>, <code>NIM</code>.</li>
         <li><strong>Baris berikutnya</strong> = data 1 orang per baris. Tiap baris nanti jadi 1 sertifikat.</li>
         <li>Nama kolom Excel <strong>bebas</strong>, tidak harus sama persis dengan nama field di template — nanti dicocokkan manual di langkah berikutnya.</li>
+        <li>Maksimal <strong><?= MAX_ROWS_PER_BATCH ?> baris</strong> per file Excel. Kalau pesertanya lebih banyak, pecah jadi beberapa file dan generate bergantian.</li>
     </ul>
+    <?php if (DAILY_LIMIT_PER_IP > 0): ?>
+    <p class="helper-text">🔒 Untuk mencegah penyalahgunaan, setiap perangkat dibatasi <strong><?= DAILY_LIMIT_PER_IP ?> sertifikat per hari</strong> (reset jam 00:00 WITA). Sisa kuota terlihat di halaman upload Excel. Baris yang gagal diproses tidak mengurangi kuota.</p>
+    <?php endif; ?>
     <p>Klik <strong>Generate Sertifikat</strong> pada template yang mau dipakai, lalu upload file Excel-nya.</p>
 </div>
 
@@ -72,6 +76,7 @@ require __DIR__ . '/partials/header.php';
     <p><strong>"Gagal membuka file docx"</strong> — biasanya karena file aslinya format <code>.doc</code> lama yang cuma di-rename jadi <code>.docx</code>. Buka & simpan ulang lewat Word/LibreOffice ke format .docx yang benar.</p>
     <p><strong>"Tidak ditemukan placeholder"</strong> — pastikan sudah menulis <code>{{nama_field}}</code> (tanpa spasi di dalam kurung kurawal) langsung di dalam dokumen Word sebelum diupload.</p>
     <p><strong>Nama peserta kepotong/keluar dari area di sertifikat gambar/PDF</strong> — buka lagi menu "Atur Posisi Teks", perbesar nilai "Lebar Maksimum Teks" atau kecilkan ukuran font-nya.</p>
+    <p><strong>"Kuota harian tidak cukup"</strong> — batas sertifikat per hari untuk perangkat ini sudah hampir habis. Tunggu reset jam 00:00 WITA, atau hubungi admin IT kalau butuh generate dalam jumlah sangat besar.</p>
     <p><strong>File ZIP sudah tidak bisa didownload</strong> — kemungkinan sudah lewat 7 hari (lihat catatan retensi di atas). Generate ulang dari file Excel yang sama.</p>
 </div>
 

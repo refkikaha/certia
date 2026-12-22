@@ -70,6 +70,15 @@ CREATE TABLE IF NOT EXISTS stats (
 $pdo->exec("INSERT OR IGNORE INTO stats (key, value) VALUES ('total_generated', 0);");
 $pdo->exec("INSERT OR IGNORE INTO stats (key, value) VALUES ('total_batches', 0);");
 
+// Kuota harian per IP (anti-spam). Cuma IP + tanggal + jumlah; dihapus cron setelah 2 hari.
+$pdo->exec("
+CREATE TABLE IF NOT EXISTS daily_usage (
+    ip TEXT NOT NULL,
+    day TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (ip, day)
+);
+");
 
 // Migrasi untuk database lama: tambah kolom font_family kalau belum ada.
 // Default 'playfair' = font yang sebelumnya dipakai untuk semua field, jadi

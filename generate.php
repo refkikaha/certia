@@ -30,6 +30,21 @@ try {
     redirect('/excel_upload.php?template_id=' . $templateId);
 }
 
+// ==== Cek batas baris & pesan kuota harian ====
+// Dicek ulang di sini (bukan cuma di excel_upload.php) supaya gak bisa dilewati
+// dengan kirim POST langsung ke generate.php.
+$totalRows = count($excelData['rows']);
+if ($totalRows > MAX_ROWS_PER_BATCH) {
+    @unlink($excelPath);
+    flash('error', "Maksimal " . MAX_ROWS_PER_BATCH . " baris per file Excel (file ini {$totalRows} baris).");
+    redirect('/excel_upload.php?template_id=' . $templateId);
+}
+if (!Quota::reserve($totalRows)) {
+    @unlink($excelPath);
+    flash('error', 'Kuota harian tidak cukup (sisa ' . (int) Quota::remaining() . ' sertifikat hari ini). Kuota direset jam 00:00 WITA.');
+    redirect('/excel_upload.php?template_id=' . $templateId);
+}
+
 // ==== Buat batch record ====
 $batchStmt = db()->prepare(
     "INSERT INTO batches (template_id, original_excel_name, filename_pattern, status, total_rows)
@@ -132,6 +147,9 @@ try {
     $updateStmt = db()->prepare("UPDATE batches SET status = 'failed' WHERE id = ?");
     $updateStmt->execute([$batchId]);
 }
+
+// ==== Kembalikan kuota untuk baris yang gagal (yang dihitung cuma yang berhasil jadi) ====
+Quota::refund($totalRows - count($outputFiles));
 
 // ==== Hapus file excel temp sekarang juga, gak perlu nunggu cron ====
 @unlink($excelPath);

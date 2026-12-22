@@ -73,5 +73,8 @@ foreach (glob(UPLOAD_TEMP_DIR . '/*') as $f) {
     }
 }
 
+// ==== 3. Hapus catatan kuota harian (IP + jumlah) yang lebih dari 2 hari ====
+$quotaPurged = Quota::purgeOld(2);
+
 $freedMb = round($freedBytes / 1024 / 1024, 2);
-echo "[" . date('Y-m-d H:i:s') . "] Selesai. {$batchesCleaned} batch dihapus permanen (file + data), {$deletedFiles} file dihapus, {$freedMb} MB dibebaskan.\n";
+echo "[" . date('Y-m-d H:i:s') . "] Selesai. {$batchesCleaned} batch dihapus permanen (file + data), {$deletedFiles} file dihapus, {$freedMb} MB dibebaskan, {$quotaPurged} catatan kuota lama dihapus.\n";

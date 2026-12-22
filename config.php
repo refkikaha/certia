@@ -21,6 +21,14 @@ define('RETENTION_HOURS_TEMP', 2);
 define('MAX_TEMPLATE_SIZE', 10 * 1024 * 1024); // 10 MB
 define('MAX_EXCEL_SIZE', 5 * 1024 * 1024);     // 5 MB
 
+// ==== LIMIT ANTI-SPAM ====
+// Maksimal baris (= sertifikat) dalam SATU file Excel. Lebih dari ini, user diminta pecah filenya.
+define('MAX_ROWS_PER_BATCH', 1000);
+// Maksimal sertifikat per IP per hari (reset jam 00:00 WITA). 0 = tanpa batas.
+define('DAILY_LIMIT_PER_IP', 3000);
+// IP yang bebas limit harian (misal PC admin/panitia). Contoh: ['30.30.30.50', '192.168.10.25']
+define('QUOTA_WHITELIST_IPS', []);
+
 // Ekstensi yang diizinkan
 define('ALLOWED_IMAGE_EXT', ['png', 'jpg', 'jpeg']);
 define('ALLOWED_PDF_EXT', ['pdf']);

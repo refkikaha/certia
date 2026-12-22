@@ -67,6 +67,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excel_file'])) {
         @unlink($tempPath);
         redirect('/excel_upload.php?template_id=' . $templateId);
     }
+
+    // ==== Cek batas baris per file & kuota harian (sebelum lanjut ke tahap mapping) ====
+    $rowCount = count($previewData['rows']);
+    if ($rowCount > MAX_ROWS_PER_BATCH) {
+        flash('error', "File Excel berisi {$rowCount} baris, maksimal " . MAX_ROWS_PER_BATCH
+            . " baris per file. Pecah jadi beberapa file Excel lalu generate bergantian ya.");
+        @unlink($tempPath);
+        redirect('/excel_upload.php?template_id=' . $templateId);
+    }
+    $sisa = Quota::remaining();
+    if ($sisa !== null && $rowCount > $sisa) {
+        flash('error', "Kuota harian tidak cukup: file ini {$rowCount} baris, sisa kuota hari ini {$sisa} sertifikat. "
+            . "Kuota direset jam 00:00 WITA.");
+        @unlink($tempPath);
+        redirect('/excel_upload.php?template_id=' . $templateId);
+    }
 }
 
 $pageTitle = 'Upload Excel — ' . $template['name'];
@@ -94,6 +110,15 @@ require __DIR__ . '/partials/header.php';
         <label>File Excel (.xlsx)</label>
         <input type="file" name="excel_file" accept=".xlsx" required>
         <p class="helper-text">Baris pertama dianggap header kolom. Setiap baris berikutnya = 1 sertifikat.</p>
+        <?php $sisaKuota = Quota::remaining(); ?>
+        <p class="helper-text">
+            Maksimal <strong><?= MAX_ROWS_PER_BATCH ?></strong> baris per file.
+            <?php if ($sisaKuota === null): ?>
+                Kuota harian: <strong>tanpa batas</strong>.
+            <?php else: ?>
+                Sisa kuota hari ini: <strong><?= $sisaKuota ?></strong> dari <?= DAILY_LIMIT_PER_IP ?> sertifikat (reset 00:00 WITA).
+            <?php endif; ?>
+        </p>
         <div style="margin-top:18px;">
             <button type="submit" class="btn btn-accent">Upload & Preview</button>
         </div>
