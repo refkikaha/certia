@@ -1,0 +1,40 @@
+# Contoh konfigurasi Nginx untuk Generator Sertifikat
+# Sesuaikan server_name, root path, dan versi PHP-FPM socket-nya.
+# Simpan sebagai: /etc/nginx/sites-available/sertifikat
+# Lalu: sudo ln -s /etc/nginx/sites-available/sertifikat /etc/nginx/sites-enabled/
+
+server {
+    listen 80;
+    server_name sertifikat.local;  # ganti sesuai domain/IP internal kamu
+
+    root /var/www/sertifikat-app;
+    index index.php;
+
+    client_max_body_size 20M;  # jaga-jaga buat upload template/excel
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;  # sesuaikan versi PHP di server kamu
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    }
+
+    # Blokir akses langsung ke folder sensitif (setara .htaccess di Apache)
+    location ~ ^/(data|lib|cron|partials|uploads/temp|generated)/ {
+        deny all;
+        return 403;
+    }
+
+    # Cegah eksekusi PHP di folder upload (mitigasi kalau ada file berbahaya kesasar)
+    location ~ ^/uploads/.*\.php$ {
+        deny all;
+        return 403;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}

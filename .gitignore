@@ -1,0 +1,7 @@
+data/database.sqlite
+uploads/templates/*
+!uploads/templates/.gitkeep
+uploads/temp/*
+!uploads/temp/.gitkeep
+generated/*
+!generated/.gitkeep
