@@ -157,3 +157,6 @@ sertifikat-app/
 - Convert **DOCX → PDF butuh LibreOffice** ter-install di server (bukan murni PHP). Kalau server tanpa LibreOffice, cuma template gambar (PNG/JPG) yang bisa dipakai.
 - `SimplePdf` cuma mendukung 1 gambar per halaman (pas buat kasus 1 sertifikat = 1 halaman). Bukan PDF generator umum.
 - Mail-merge DOCX pakai regex buat "menyatukan" placeholder yang mungkin dipecah run oleh Word — sudah ditest jalan baik, tapi kalau placeholder ditulis dengan formatting super kompleks (misal tiap huruf beda warna), sebaiknya tulis ulang placeholder-nya polos dulu (tanpa formatting campuran) di dalam Word sebelum upload.
+
+## Alur Deploy
+Laptop → git push → server ~/deploy-certia.sh
