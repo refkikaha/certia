@@ -1,162 +1,173 @@
-# 🎓 Generator Sertifikat Otomatis
+# 🎓 Certia — Generator Sertifikat Massal
 
-Aplikasi standalone buat generate sertifikat massal: upload template (gambar atau Word),
-upload data peserta dari Excel, sistem otomatis overlay/mail-merge nama ke tiap sertifikat,
-rename file otomatis, lalu di-zip buat didownload.
+Aplikasi web sederhana untuk membuat sertifikat dalam jumlah banyak sekaligus:
+upload desain sertifikat, upload daftar peserta dari Excel, lalu aplikasi membuat satu PDF
+per peserta, memberi nama file otomatis, dan membungkus semuanya jadi satu ZIP.
 
-Dibangun **tanpa Composer/dependency berat** — semua (baca Excel, mail-merge Word, generate PDF)
-ditulis native PHP (GD, ZipArchive, SimpleXML) supaya gampang deploy ke server manapun tanpa
-`composer install` yang butuh akses internet ke Packagist.
+Ditulis dengan **PHP murni tanpa Composer**. Baca Excel, mail-merge Word, dan pembuatan PDF
+semuanya memakai ekstensi bawaan PHP (GD, ZipArchive, SimpleXML), jadi mudah dipasang di
+server mana pun tanpa koneksi ke Packagist.
+
+Dibuat untuk kebutuhan internal IKES Suaka Insan, dan dibagikan terbuka dengan lisensi MIT.
 
 ---
 
 ## Fitur
 
-- Upload template **gambar** (PNG/JPG) — atur posisi teks visual dengan klik & drag langsung di preview
-- Upload template **Word** (.docx) — pakai placeholder `{{nama}}`, `{{tanggal}}`, dll, otomatis terdeteksi
-- Upload data dari **Excel (.xlsx)** — preview data + mapping kolom ke field sertifikat
-- Auto-shrink font kalau nama peserta kepanjangan (khusus template gambar)
-- Rename file output otomatis sesuai pola custom, misal `Sertifikat_{nomor}_{nama}.pdf`
-- Semua hasil sertifikat di-zip jadi satu file buat didownload
-- **Auto-cleanup**: file Excel mentah langsung dihapus setelah diproses; file hasil generate
-  otomatis dihapus setelah masa retensi (default 7 hari) lewat cron job — biar storage server gak numpuk
+- **Template gambar atau PDF** (PNG/JPG/PDF): atur posisi teks langsung di preview dengan klik & drag,
+  pilih font (13 pilihan: serif, sans-serif, script), ukuran, warna, dan perataan.
+  Ukuran font otomatis mengecil kalau nama terlalu panjang.
+- **Template Word** (.docx): tulis placeholder seperti `{{NAMA}}` atau `{{NIM}}` di dokumen,
+  aplikasi mendeteksinya otomatis lalu mengonversi hasilnya ke PDF.
+- **Data dari Excel** (.xlsx): preview data, lalu cocokkan kolom Excel dengan field sertifikat.
+- **Nama file otomatis** dari pola, misalnya `Sertifikat_{nomor}_{NAMA}.pdf`.
+- **Hasil dalam satu ZIP** untuk didownload.
+- **Privasi data peserta**: file Excel langsung dihapus setelah diproses, dan hasil generate
+  (PDF, ZIP, serta data nama/NIM di database) dihapus permanen setelah 7 hari.
+- **Anti-spam**: batas baris per file Excel dan batas sertifikat per IP per hari.
+- **Tanpa login**, sengaja dibuat terbuka. Semua pengguna melihat daftar template dan
+  riwayat yang sama.
 
 ---
 
 ## Kebutuhan Server
 
-- PHP 8.1+ dengan ekstensi: `gd`, `sqlite3`, `zip`, `mbstring`, `xml`, `pdo_sqlite`
-- **LibreOffice** (khusus kalau mau pakai template Word/.docx — dipakai buat convert docx→PDF):
-  ```bash
-  sudo apt install libreoffice-writer --no-install-recommends
-  ```
-  Kalau cuma mau pakai template gambar (PNG/JPG), LibreOffice **tidak wajib**.
-- Web server: Apache (mod_php/php-fpm) atau Nginx + PHP-FPM
-- Storage: sediakan minimal beberapa ratus MB free space (tergantung volume sertifikat, lihat bagian Storage & Retensi di bawah)
+- PHP 8.1+ dengan ekstensi `gd`, `pdo_sqlite`, `sqlite3`, `zip`, `mbstring`, `xml`
+- Nginx + PHP-FPM, atau Apache
+- `poppler-utils` (untuk template PDF) dan `libreoffice-writer` (untuk template Word).
+  Keduanya opsional: tanpa itu, template PNG/JPG tetap bisa dipakai.
 
 ---
 
-## Instalasi di LXC Container (Proxmox)
+## Instalasi (Ubuntu/Debian)
 
-1. **Siapkan container** — Ubuntu/Debian, alokasikan minimal 1 vCPU, 512MB–1GB RAM (LibreOffice headless lumayan makan RAM pas convert).
-
-2. **Install dependency:**
+1. **Install paket:**
    ```bash
    sudo apt update
-   sudo apt install -y php php-cli php-fpm php-gd php-sqlite3 php-zip php-mbstring php-xml \
-                        nginx libreoffice-writer --no-install-recommends
+   sudo apt install -y nginx php-fpm php-cli php-gd php-sqlite3 php-zip php-mbstring php-xml \
+                       poppler-utils git
+   sudo apt install -y libreoffice-writer --no-install-recommends   # kalau butuh template Word
    ```
 
-3. **Copy project** ke `/var/www/sertifikat-app` (via scp, git clone, atau upload manual).
-
-4. **Set permission** folder yang butuh ditulis PHP:
+2. **Ambil kode:**
    ```bash
-   cd /var/www/sertifikat-app
-   sudo chown -R www-data:www-data data uploads generated
-   sudo chmod -R 755 data uploads generated
+   sudo git clone https://github.com/refkikaha/certia.git /var/www/sertifikat-app
+   sudo chown -R www-data:www-data /var/www/sertifikat-app
    ```
 
-5. **Inisialisasi database** (jalankan sekali saja):
+3. **Buat database:**
    ```bash
-   php database.php
+   sudo -u www-data php /var/www/sertifikat-app/database.php
    ```
-   Atau akses `http://ip-server/database.php` sekali lewat browser, lalu boleh dihapus/diblok aksesnya kalau mau (opsional, gak masalah kalau dibiarkan karena aman dijalankan berkali-kali).
+   Aman dijalankan berulang kali; perintah yang sama juga menjalankan migrasi setelah update.
 
-6. **Konfigurasi web server:**
-   - **Nginx**: pakai contoh di `nginx.conf.example`, sesuaikan `server_name` dan path socket PHP-FPM.
-   - **Apache**: pastikan `mod_rewrite` & `AllowOverride All` aktif di virtual host biar `.htaccess` di folder `data/`, `lib/`, `cron/`, `partials/`, `generated/`, `uploads/temp/` berfungsi memblokir akses langsung.
+4. **Konfigurasi Nginx:** salin `nginx.conf.example` ke `/etc/nginx/sites-available/`,
+   sesuaikan `server_name` dan socket PHP-FPM, lalu aktifkan.
+   File contoh itu sudah memblokir akses langsung ke folder `data/`, `lib/`, `cron/`,
+   `partials/`, `uploads/temp/`, dan `generated/`.
+   Kalau aplikasi berada di belakang reverse proxy, ganti IP pada `set_real_ip_from`
+   dengan IP proxy-mu supaya limit harian membaca IP pengunjung yang benar.
 
-7. **Setup cron job pembersihan otomatis** (jalan tiap hari jam 2 pagi):
+5. **Naikkan batas upload PHP** (default PHP hanya 2 MB):
+   ```bash
+   echo -e "upload_max_filesize = 20M\npost_max_size = 25M" | sudo tee /etc/php/8.3/fpm/conf.d/99-sertifikat.ini
+   sudo systemctl restart php8.3-fpm
+   ```
+
+6. **Pasang cron pembersihan** (setiap hari jam 2 pagi):
    ```bash
    sudo crontab -e -u www-data
    ```
-   Tambahkan baris:
    ```
    0 2 * * * php /var/www/sertifikat-app/cron/cleanup.php >> /var/log/sertifikat-cleanup.log 2>&1
    ```
 
-8. **Buka di browser**, `http://ip-server/index.php`, mulai upload template pertama.
+7. Buka aplikasi di browser dan upload template pertama.
 
-9. **Tempel link-nya di SI Apps** — tinggal tambahin entry baru di admin panel SI Apps, arahkan ke URL container ini (misal `http://30.30.30.XX/`).
-
----
-
-## Alur Pemakaian
-
-1. **Upload Template** di halaman utama — pilih file PNG/JPG atau DOCX.
-2. **Kalau gambar**: otomatis diarahkan ke editor visual. Klik di mana saja pada gambar buat nambah field teks (nama, jabatan, dll), isi detail (ukuran font, warna, perataan) di popup, lalu drag marker buat reposisi kalau perlu.
-3. **Kalau Word**: pastikan placeholder `{{nama}}` dkk sudah ditulis manual di file docx-nya *sebelum* upload. Sistem otomatis mendeteksi & menampilkannya.
-4. Klik **"Generate Sertifikat"**, upload file Excel (baris pertama = header kolom).
-5. Cocokkan tiap field sertifikat dengan kolom Excel yang sesuai, atur pola nama file.
-6. Klik **Generate** — sistem proses semua baris, hasilnya bisa didownload sebagai satu file ZIP.
-7. Riwayat semua batch generate bisa dilihat di menu **"Riwayat Generate"**.
+**Update ke versi terbaru:** `git pull` di folder aplikasi, lalu jalankan lagi langkah 3.
 
 ---
 
-## Soal Storage & Resource Server (biar gak numpuk)
+## Pengaturan
 
-| Jenis file | Lokasi | Kebijakan |
+Semua pengaturan ada di `config.php`:
+
+| Konstanta | Default | Fungsi |
 |---|---|---|
-| Template (PNG/JPG/DOCX) | `uploads/templates/` | Permanen, jumlahnya sedikit (dipakai berulang) |
-| Excel mentah | `uploads/temp/` | **Dihapus otomatis** segera setelah generate selesai |
-| PDF sertifikat + ZIP | `generated/` | **Dihapus otomatis oleh cron** setelah `RETENTION_DAYS_GENERATED` hari (default 7, ubah di `config.php`) |
-| Data peserta & histori | `data/database.sqlite` | Permanen tapi ringan (cuma teks, bukan file) |
+| `RETENTION_DAYS_GENERATED` | `7` | Berapa hari hasil generate dan data peserta disimpan |
+| `MAX_TEMPLATE_SIZE` | 10 MB | Ukuran maksimal file template |
+| `MAX_EXCEL_SIZE` | 5 MB | Ukuran maksimal file Excel |
+| `MAX_ROWS_PER_BATCH` | `1000` | Baris maksimal per file Excel |
+| `DAILY_LIMIT_PER_IP` | `3000` | Sertifikat maksimal per IP per hari (`0` = tanpa batas) |
+| `QUOTA_WHITELIST_IPS` | `[]` | Daftar IP yang bebas limit harian |
+| `FONT_CATALOG` | 13 font | Daftar font yang bisa dipilih di editor |
 
-Riwayat generate (nama, jumlah baris, status) **tetap tersimpan selamanya** di database walau file fisiknya sudah dibersihkan cron — jadi kamu masih bisa lihat histori "pernah generate 200 sertifikat tanggal X", cuma file ZIP-nya udah gak bisa didownload ulang (harus generate ulang dari Excel yang sama kalau perlu).
+---
 
-Mau ubah masa retensi? Edit `RETENTION_DAYS_GENERATED` di `config.php`.
+## Data yang Disimpan
+
+| Data | Lokasi | Kapan dihapus |
+|---|---|---|
+| File template | `uploads/templates/` | Saat template dihapus pengguna |
+| File Excel peserta | `uploads/temp/` | Segera setelah generate selesai (cadangan: cron, 2 jam) |
+| PDF + ZIP hasil generate | `generated/` | Otomatis setelah 7 hari, atau saat templatenya dihapus |
+| Data peserta per batch (nama, NIM, dll.) | `data/database.sqlite` | Ikut dihapus bersama hasil generate |
+| Kuota harian (IP + jumlah) | `data/database.sqlite` | Otomatis setelah 2 hari |
+| Statistik total (angka saja) | `data/database.sqlite` | Tidak dihapus, tanpa data pribadi |
+
+Database, file template, file Excel, dan hasil generate tidak ikut masuk repository (lihat `.gitignore`).
 
 ---
 
 ## Struktur Folder
 
 ```
-sertifikat-app/
-├── config.php              # konfigurasi + koneksi DB
-├── database.php             # inisialisasi skema SQLite
-├── index.php                 # dashboard daftar template
-├── template_upload.php       # handler upload template
-├── template_editor.php       # editor visual posisi teks (gambar)
-├── template_docx_fields.php  # lihat placeholder terdeteksi (docx)
+├── index.php                 # beranda
+├── templates.php             # daftar & upload template
+├── template_upload.php       # handler upload (PNG/JPG/PDF/DOCX)
+├── template_editor.php       # editor posisi teks (gambar/PDF)
+├── template_docx_fields.php  # placeholder terdeteksi (Word)
 ├── template_delete.php
-├── api_field.php             # AJAX CRUD posisi field
-├── excel_upload.php          # upload + preview + mapping kolom
+├── api_field.php             # AJAX simpan posisi field
+├── excel_upload.php          # upload, preview & mapping kolom Excel
 ├── generate.php              # proses generate massal
-├── batch_list.php            # riwayat semua batch
-├── batch_detail.php          # detail + tombol download
-├── download.php              # handler download ZIP (aman dari path traversal)
+├── batch_list.php            # riwayat generate
+├── batch_detail.php          # detail batch & tombol download
+├── download.php              # download ZIP
+├── panduan.php               # panduan penggunaan di dalam aplikasi
+├── config.php                # pengaturan
+├── database.php              # skema & migrasi SQLite
 ├── lib/
-│   ├── XlsxReader.php         # parser .xlsx native (tanpa PhpSpreadsheet)
-│   ├── DocxMerge.php          # mail-merge placeholder {{}} (tanpa PhpWord)
-│   ├── ImageCertificate.php   # overlay teks ke gambar pakai GD
-│   ├── SimplePdf.php          # bungkus JPEG jadi PDF manual (tanpa TCPDF/FPDF)
-│   └── DocxToPdf.php          # wrapper convert docx→pdf via LibreOffice headless
-├── assets/
-│   ├── css/style.css
-│   ├── js/template-editor.js
-│   └── fonts/                 # font TTF self-hosted (Playfair Display, Open Sans)
-├── cron/cleanup.php          # script pembersih otomatis (dijadwalkan cron)
-├── uploads/templates/         # file template tersimpan
-├── uploads/temp/              # excel sementara (auto-dibersihkan)
-├── generated/                 # PDF & ZIP hasil generate (auto-dibersihkan)
-└── data/database.sqlite       # database
+│   ├── XlsxReader.php        # baca .xlsx tanpa PhpSpreadsheet
+│   ├── DocxMerge.php         # mail-merge {{placeholder}} tanpa PhpWord
+│   ├── DocxToPdf.php         # konversi docx → PDF via LibreOffice headless
+│   ├── PdfToImage.php        # konversi template PDF → PNG via pdftoppm
+│   ├── ImageCertificate.php  # tulis teks ke gambar dengan GD
+│   ├── SimplePdf.php         # bungkus JPEG jadi PDF tanpa library
+│   └── Quota.php             # limit harian per IP
+├── cron/cleanup.php          # pembersihan otomatis
+├── partials/                 # header & footer
+├── assets/                   # CSS, JS, font
+└── nginx.conf.example
 ```
 
 ---
 
-## Catatan Keamanan
+## Keterbatasan
 
-- Folder `data/`, `lib/`, `cron/`, `partials/`, `uploads/temp/`, `generated/` diblokir dari akses langsung browser lewat `.htaccess` (Apache) / config Nginx — pastikan itu aktif di server produksi.
-- `display_errors` di `config.php` masih `1` (nyala) buat memudahkan debugging awal — **ganti ke `0` sebelum dipakai serius**, biar pesan error PHP gak bocor ke publik.
-- Validasi upload (ekstensi & ukuran file) sudah ada, tapi kalau server ini bisa diakses dari luar kampus, pertimbangkan tambah autentikasi admin sederhana (misal HTTP Basic Auth di Nginx/Apache) karena saat ini semua endpoint bisa diakses siapa saja yang tau URL-nya.
+- Template Word butuh LibreOffice di server, dan konversinya lebih lambat dibanding template gambar.
+- `SimplePdf` hanya membuat PDF satu halaman berisi satu gambar, sesuai kebutuhan sertifikat.
+- Kalau placeholder di Word ditulis dengan format campuran (misalnya tiap huruf beda warna),
+  tulis ulang placeholder itu tanpa format sebelum upload.
+- Tidak ada akun pengguna. Kalau aplikasi dibuka ke internet, siapa pun bisa melihat riwayat
+  generate selama masa retensi.
 
 ---
 
-## Known Limitations
+## Lisensi
 
-- Convert **DOCX → PDF butuh LibreOffice** ter-install di server (bukan murni PHP). Kalau server tanpa LibreOffice, cuma template gambar (PNG/JPG) yang bisa dipakai.
-- `SimplePdf` cuma mendukung 1 gambar per halaman (pas buat kasus 1 sertifikat = 1 halaman). Bukan PDF generator umum.
-- Mail-merge DOCX pakai regex buat "menyatukan" placeholder yang mungkin dipecah run oleh Word — sudah ditest jalan baik, tapi kalau placeholder ditulis dengan formatting super kompleks (misal tiap huruf beda warna), sebaiknya tulis ulang placeholder-nya polos dulu (tanpa formatting campuran) di dalam Word sebelum upload.
+Kode aplikasi dirilis dengan [lisensi MIT](LICENSE): boleh dipakai, diubah, dan disebarkan
+untuk keperluan apa pun, asalkan pemberitahuan hak cipta dan lisensi tetap disertakan.
 
-## Alur Deploy
-Laptop → git push → server ~/deploy-certia.sh
+Font di `assets/fonts/` memakai lisensi masing-masing (SIL Open Font License 1.1),
+lihat [assets/fonts/README.md](assets/fonts/README.md).
