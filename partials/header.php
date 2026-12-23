@@ -9,7 +9,7 @@ $flashError = flash('error');
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= e($pageTitle ?? APP_NAME) ?> — <?= APP_NAME ?></title>
-<link rel="stylesheet" href="/assets/css/style.css">
+<link rel="stylesheet" href="/assets/css/style.css?v=<?= filemtime(BASE_DIR . '/assets/css/style.css') ?>">
 </head>
 <body>
 <header class="topbar">
