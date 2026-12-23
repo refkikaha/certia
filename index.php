@@ -115,6 +115,4 @@ $flashError = flash('error');
     STATUS: ONLINE &nbsp;·&nbsp; <?= $totalTemplates ?> TEMPLATE TERSEDIA &nbsp;·&nbsp; <?= $totalBatches ?> BATCH DIPROSES &nbsp;|&nbsp; Generator Sertifikat — IKES Suaka Insan
 </div>
 
-</div>
-</body>
-</html>
+<?php require __DIR__ . '/partials/footer.php'; ?>

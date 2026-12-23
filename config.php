@@ -129,6 +129,31 @@ function flash(string $key, ?string $value = null)
     return $val;
 }
 
+// ==== PENGATURAN DARI HALAMAN ADMIN (disimpan di tabel settings) ====
+function settings_table(): void
+{
+    static $ready = false;
+    if ($ready) return;
+    db()->exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')");
+    $ready = true;
+}
+
+function setting(string $key, string $default = ''): string
+{
+    settings_table();
+    $stmt = db()->prepare("SELECT value FROM settings WHERE key = ?");
+    $stmt->execute([$key]);
+    $val = $stmt->fetchColumn();
+    return $val === false ? $default : (string) $val;
+}
+
+function set_setting(string $key, string $value): void
+{
+    settings_table();
+    db()->prepare("INSERT INTO settings (key, value) VALUES (?, ?)
+                   ON CONFLICT(key) DO UPDATE SET value = excluded.value")->execute([$key, $value]);
+}
+
 function slugify(string $text): string
 {
     $text = preg_replace('/[^\w\s-]/u', '', $text);

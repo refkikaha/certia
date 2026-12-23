@@ -31,7 +31,7 @@ server {
     }
 
     # Blokir akses langsung ke folder sensitif (setara .htaccess di Apache)
-    location ~ ^/(data|lib|cron|partials|uploads/temp|generated)/ {
+    location ~ ^/(data|lib|cron|cli|partials|uploads/temp|generated)/ {
         deny all;
         return 403;
     }

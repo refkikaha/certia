@@ -84,6 +84,12 @@ Dibuat untuk kebutuhan internal Kampus, dan dibagikan terbuka dengan lisensi MIT
 
 7. Buka aplikasi di browser dan upload template pertama.
 
+8. **(Opsional) Buat password halaman admin**, untuk mengatur nama dan link "Dibuat oleh" di footer:
+   ```bash
+   sudo -u www-data php /var/www/sertifikat-app/cli/set-admin-password.php
+   ```
+   Lalu buka `/admin.php`. Password hanya disimpan sebagai hash di database server, tidak di kode.
+
 **Update ke versi terbaru:** `git pull` di folder aplikasi, lalu jalankan lagi langkah 3.
 
 ---

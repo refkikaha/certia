@@ -80,6 +80,9 @@ CREATE TABLE IF NOT EXISTS daily_usage (
 );
 ");
 
+// Pengaturan dari halaman admin (nama & link pembuat di footer, hash password admin).
+$pdo->exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '');");
+
 // Migrasi untuk database lama: tambah kolom font_family kalau belum ada.
 // Default 'playfair' = font yang sebelumnya dipakai untuk semua field, jadi
 // template lama tampilannya tidak berubah.
